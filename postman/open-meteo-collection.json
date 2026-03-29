@@ -1,0 +1,432 @@
+{
+  "info": {
+    "name": "Open-Meteo API Tests",
+    "_postman_id": "open-meteo-qa-portfolio",
+    "description": "API test suite for Open-Meteo — mirrors the tests-api Jest project.\nCovers: status, schema, data integrity, multi-location and error handling.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+
+  "variable": [
+    { "key": "baseUrl",   "value": "https://api.open-meteo.com/v1" },
+    { "key": "lat_sp",    "value": "-23.55" },
+    { "key": "lon_sp",    "value": "-46.63" },
+    { "key": "lat_lon",   "value": "51.51"  },
+    { "key": "lon_lon",   "value": "-0.13"  },
+    { "key": "lat_tok",   "value": "35.68"  },
+    { "key": "lon_tok",   "value": "139.69" }
+  ],
+
+  "item": [
+
+    {
+      "name": "01 — Status & Availability",
+      "item": [
+
+        {
+          "name": "GET /forecast — status 200",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/forecast?latitude={{lat_sp}}&longitude={{lon_sp}}&current=wind_speed_10m",
+              "host": ["{{baseUrl}}"],
+              "path": ["forecast"],
+              "query": [
+                { "key": "latitude",  "value": "{{lat_sp}}" },
+                { "key": "longitude", "value": "{{lon_sp}}" },
+                { "key": "current",   "value": "wind_speed_10m" }
+              ]
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status code is 200', () => {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Response time is below 5000ms', () => {",
+              "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+              "});",
+              "",
+              "pm.test('Content-Type is application/json', () => {",
+              "  pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+              "});"
+            ]}
+          }]
+        }
+
+      ]
+    },
+
+    {
+      "name": "02 — Schema Validation",
+      "item": [
+
+        {
+          "name": "GET /forecast — top-level schema",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/forecast?latitude={{lat_sp}}&longitude={{lon_sp}}&current=wind_speed_10m&timezone=America/Sao_Paulo",
+              "host": ["{{baseUrl}}"],
+              "path": ["forecast"],
+              "query": [
+                { "key": "latitude",  "value": "{{lat_sp}}" },
+                { "key": "longitude", "value": "{{lon_sp}}" },
+                { "key": "current",   "value": "wind_speed_10m" },
+                { "key": "timezone",  "value": "America/Sao_Paulo" }
+              ]
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "const body = pm.response.json();",
+              "",
+              "pm.test('Response has latitude (number)', () => {",
+              "  pm.expect(body).to.have.property('latitude');",
+              "  pm.expect(body.latitude).to.be.a('number');",
+              "});",
+              "",
+              "pm.test('Response has longitude (number)', () => {",
+              "  pm.expect(body).to.have.property('longitude');",
+              "  pm.expect(body.longitude).to.be.a('number');",
+              "});",
+              "",
+              "pm.test('Response has timezone (string)', () => {",
+              "  pm.expect(body).to.have.property('timezone');",
+              "  pm.expect(body.timezone).to.be.a('string');",
+              "});",
+              "",
+              "pm.test('Response has elevation (number)', () => {",
+              "  pm.expect(body).to.have.property('elevation');",
+              "  pm.expect(body.elevation).to.be.a('number');",
+              "});"
+            ]}
+          }]
+        },
+
+        {
+          "name": "GET /forecast — hourly schema",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/forecast?latitude={{lat_sp}}&longitude={{lon_sp}}&hourly=temperature_2m",
+              "host": ["{{baseUrl}}"],
+              "path": ["forecast"],
+              "query": [
+                { "key": "latitude",  "value": "{{lat_sp}}" },
+                { "key": "longitude", "value": "{{lon_sp}}" },
+                { "key": "hourly",    "value": "temperature_2m" }
+              ]
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "const body = pm.response.json();",
+              "",
+              "pm.test('Hourly object exists', () => {",
+              "  pm.expect(body).to.have.property('hourly');",
+              "});",
+              "",
+              "pm.test('Hourly has time array', () => {",
+              "  pm.expect(body.hourly.time).to.be.an('array');",
+              "});",
+              "",
+              "pm.test('Hourly has temperature_2m array', () => {",
+              "  pm.expect(body.hourly.temperature_2m).to.be.an('array');",
+              "});",
+              "",
+              "pm.test('time and temperature_2m arrays have equal length', () => {",
+              "  pm.expect(body.hourly.time.length).to.equal(body.hourly.temperature_2m.length);",
+              "});"
+            ]}
+          }]
+        },
+
+        {
+          "name": "GET /forecast — daily schema",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/forecast?latitude={{lat_sp}}&longitude={{lon_sp}}&daily=precipitation_sum&timezone=America/Sao_Paulo",
+              "host": ["{{baseUrl}}"],
+              "path": ["forecast"],
+              "query": [
+                { "key": "latitude",  "value": "{{lat_sp}}" },
+                { "key": "longitude", "value": "{{lon_sp}}" },
+                { "key": "daily",     "value": "precipitation_sum" },
+                { "key": "timezone",  "value": "America/Sao_Paulo" }
+              ]
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "const body = pm.response.json();",
+              "",
+              "pm.test('Daily object exists', () => {",
+              "  pm.expect(body).to.have.property('daily');",
+              "});",
+              "",
+              "pm.test('Daily has precipitation_sum array', () => {",
+              "  pm.expect(body.daily.precipitation_sum).to.be.an('array');",
+              "});",
+              "",
+              "pm.test('Daily returns 7 days', () => {",
+              "  pm.expect(body.daily.time).to.have.lengthOf(7);",
+              "});"
+            ]}
+          }]
+        }
+
+      ]
+    },
+
+    {
+      "name": "03 — Data Integrity",
+      "item": [
+
+        {
+          "name": "GET /forecast — coordinates match",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/forecast?latitude={{lat_sp}}&longitude={{lon_sp}}&current=wind_speed_10m",
+              "host": ["{{baseUrl}}"],
+              "path": ["forecast"],
+              "query": [
+                { "key": "latitude",  "value": "{{lat_sp}}" },
+                { "key": "longitude", "value": "{{lon_sp}}" },
+                { "key": "current",   "value": "wind_speed_10m" }
+              ]
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "const body = pm.response.json();",
+              "const reqLat = parseFloat(pm.collectionVariables.get('lat_sp'));",
+              "const reqLon = parseFloat(pm.collectionVariables.get('lon_sp'));",
+              "",
+              "pm.test('Returned latitude is close to requested (< 1 degree)', () => {",
+              "  pm.expect(Math.abs(body.latitude - reqLat)).to.be.below(1);",
+              "});",
+              "",
+              "pm.test('Returned longitude is close to requested (< 1 degree)', () => {",
+              "  pm.expect(Math.abs(body.longitude - reqLon)).to.be.below(1);",
+              "});"
+            ]}
+          }]
+        },
+
+        {
+          "name": "GET /forecast — temperature range",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/forecast?latitude={{lat_sp}}&longitude={{lon_sp}}&hourly=temperature_2m",
+              "host": ["{{baseUrl}}"],
+              "path": ["forecast"],
+              "query": [
+                { "key": "latitude",  "value": "{{lat_sp}}" },
+                { "key": "longitude", "value": "{{lon_sp}}" },
+                { "key": "hourly",    "value": "temperature_2m" }
+              ]
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "const temps = pm.response.json().hourly.temperature_2m.filter(t => t !== null);",
+              "",
+              "pm.test('All temperatures are within realistic range (-80 to 60°C)', () => {",
+              "  temps.forEach(t => {",
+              "    pm.expect(t).to.be.above(-80);",
+              "    pm.expect(t).to.be.below(60);",
+              "  });",
+              "});",
+              "",
+              "pm.test('Temperature array is not empty', () => {",
+              "  pm.expect(temps.length).to.be.above(0);",
+              "});"
+            ]}
+          }]
+        },
+
+        {
+          "name": "GET /forecast — precipitation non-negative",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/forecast?latitude={{lat_sp}}&longitude={{lon_sp}}&daily=precipitation_sum&timezone=America/Sao_Paulo",
+              "host": ["{{baseUrl}}"],
+              "path": ["forecast"],
+              "query": [
+                { "key": "latitude",  "value": "{{lat_sp}}" },
+                { "key": "longitude", "value": "{{lon_sp}}" },
+                { "key": "daily",     "value": "precipitation_sum" },
+                { "key": "timezone",  "value": "America/Sao_Paulo" }
+              ]
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "const values = pm.response.json().daily.precipitation_sum.filter(v => v !== null);",
+              "",
+              "pm.test('All precipitation values are non-negative', () => {",
+              "  values.forEach(v => pm.expect(v).to.be.at.least(0));",
+              "});"
+            ]}
+          }]
+        }
+
+      ]
+    },
+
+    {
+      "name": "04 — Multi-location",
+      "item": [
+
+        {
+          "name": "GET /forecast — São Paulo",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/forecast?latitude={{lat_sp}}&longitude={{lon_sp}}&current=wind_speed_10m",
+              "host": ["{{baseUrl}}"],
+              "path": ["forecast"],
+              "query": [
+                { "key": "latitude",  "value": "{{lat_sp}}" },
+                { "key": "longitude", "value": "{{lon_sp}}" },
+                { "key": "current",   "value": "wind_speed_10m" }
+              ]
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('[São Paulo] Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('[São Paulo] Has current weather', () => {",
+              "  pm.expect(pm.response.json().current).to.exist;",
+              "});"
+            ]}
+          }]
+        },
+
+        {
+          "name": "GET /forecast — London",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/forecast?latitude={{lat_lon}}&longitude={{lon_lon}}&current=wind_speed_10m",
+              "host": ["{{baseUrl}}"],
+              "path": ["forecast"],
+              "query": [
+                { "key": "latitude",  "value": "{{lat_lon}}" },
+                { "key": "longitude", "value": "{{lon_lon}}" },
+                { "key": "current",   "value": "wind_speed_10m" }
+              ]
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('[London] Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('[London] Has current weather', () => {",
+              "  pm.expect(pm.response.json().current).to.exist;",
+              "});"
+            ]}
+          }]
+        },
+
+        {
+          "name": "GET /forecast — Tokyo",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/forecast?latitude={{lat_tok}}&longitude={{lon_tok}}&current=wind_speed_10m",
+              "host": ["{{baseUrl}}"],
+              "path": ["forecast"],
+              "query": [
+                { "key": "latitude",  "value": "{{lat_tok}}" },
+                { "key": "longitude", "value": "{{lon_tok}}" },
+                { "key": "current",   "value": "wind_speed_10m" }
+              ]
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('[Tokyo] Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('[Tokyo] Has current weather', () => {",
+              "  pm.expect(pm.response.json().current).to.exist;",
+              "});"
+            ]}
+          }]
+        }
+
+      ]
+    },
+
+    {
+      "name": "05 — Error Handling",
+      "item": [
+
+        {
+          "name": "GET /forecast — invalid coordinates (400)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/forecast?latitude=999&longitude=999",
+              "host": ["{{baseUrl}}"],
+              "path": ["forecast"],
+              "query": [
+                { "key": "latitude",  "value": "999" },
+                { "key": "longitude", "value": "999" }
+              ]
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status code is 400', () => {",
+              "  pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test('Error body contains reason field', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body).to.have.property('reason');",
+              "  pm.expect(body.reason).to.be.a('string');",
+              "});"
+            ]}
+          }]
+        },
+
+        {
+          "name": "GET /forecast — no params (400)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/forecast",
+              "host": ["{{baseUrl}}"],
+              "path": ["forecast"]
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status code is 400 when no params given', () => {",
+              "  pm.response.to.have.status(400);",
+              "});"
+            ]}
+          }]
+        }
+
+      ]
+    }
+
+  ]
+}
